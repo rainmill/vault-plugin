@@ -16,7 +16,7 @@ use laterite_admin::axum::{Extension, Form, Router};
 use laterite_admin::form::{FormField, Span};
 use laterite_admin::html::Markup;
 use laterite_admin::routes::{RouteCtx, Screen, ScreenReg};
-use laterite_admin::ui::{Badge, Button};
+use laterite_admin::ui::{Badge, Button, RowActions};
 use laterite_admin::{
     AdminRegistry, AuthenticatedUser, FlashLevel, PageHead, Permission, SessionHandle, Shell,
 };
@@ -490,8 +490,7 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                 }
             }
             rows.push_str(&format!(
-                "<tr><td><a href=\"{}\"><strong>{}</strong></a></td><td>{}</td>{}<td>{state}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
-                escape(&cx.edit(item.id)),
+                "<tr data-lat-href=\"{href}\" tabindex=\"0\"><td><a href=\"{href}\"><strong>{}</strong></a></td><td>{}</td>{}<td>{state}</td><td>{}</td><td>{}</td><td>{}</td>{pencil}</tr>",
                 escape(&item.label),
                 escape(&kind),
                 if belongings.is_empty() {
@@ -509,10 +508,12 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                 } else {
                     escape(&used_by.join(", "))
                 },
+                href = escape(&cx.edit(item.id)),
+                pencil = RowActions::edit(cx.edit(item.id)).render(&shell).into_string(),
             ));
         }
         body.push_str(&format!(
-            "<div class=\"lat-tablewrap\"><table class=\"lat-table\"><thead><tr><th>{}</th><th>{}</th>{}<th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody>{rows}</tbody></table></div>",
+            "<div class=\"lat-tablewrap\"><table class=\"lat-table\"><thead><tr><th>{}</th><th>{}</th>{}<th>{}</th><th>{}</th><th>{}</th><th>{}</th><th></th></tr></thead><tbody>{rows}</tbody></table></div>",
             escape(&shell.t("Label")),
             escape(&shell.t("Kind")),
             if belongings.is_empty() {
