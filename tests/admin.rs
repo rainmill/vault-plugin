@@ -389,7 +389,14 @@ async fn usage_is_charted_by_meter_and_priced() {
         "{html}"
     );
     assert!(html.contains("Projected for the month"), "{html}");
-    // The slots table links here.
+    // The slots table opens it: the row, and an icon named Usage.
     let (_, index) = get(&app, base, &token).await;
-    assert!(index.contains(&format!("{page}\">Usage</a>")), "{index}");
+    assert!(
+        index.contains(&format!("<tr data-lat-href=\"{page}\"")),
+        "{index}"
+    );
+    assert!(
+        index.contains(&format!("href=\"{page}\" data-lat-tooltip=\"Usage\"")),
+        "{index}"
+    );
 }
