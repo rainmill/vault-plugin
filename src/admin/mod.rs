@@ -566,7 +566,7 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                     .join("<br>")
             };
             rows.push_str(&format!(
-                "<tr><td><strong>{}</strong>{}</td><td>{}</td><td>{}</td><td>{list}</td><td><a href=\"{usage}\">{usage_label}</a></td></tr>",
+                "<tr data-lat-href=\"{usage}\" tabindex=\"0\"><td><strong>{}</strong>{}</td><td>{}</td><td>{}</td><td>{list}</td>{open}</tr>",
                 escape(&shell.tt(&slot.label)),
                 slot.reason
                     .as_ref()
@@ -582,7 +582,14 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                     shell.t("One")
                 }),
                 usage = escape(&cx.ctx.url(&format!("usage/{}", slot.code))),
-                usage_label = escape(&shell.t("Usage")),
+                open = RowActions::new()
+                    .link(
+                        t!("Usage"),
+                        "chart-bars",
+                        cx.ctx.url(&format!("usage/{}", slot.code))
+                    )
+                    .render(&shell)
+                    .into_string(),
             ));
         }
         body.push_str(&format!(
