@@ -10,6 +10,7 @@ bump is breaking and a patch is additive.
 ### Added
 
 - Health per credential and slot: every use is noted, a check every five minutes judges it working, degraded, down or silent, and a change is announced as `health::Stopped`, `Degraded` or `Recovered`.
+- The Credentials screen says beside a credential when it has stopped working, gone quiet or is failing now and then for a use, with the reason and since when.
 - `SlotReg::expect_every` says how often a slot is used, so a credential that goes quiet is noticed; `Lease::empty` reports an answer with nothing of use.
 
 ### Added

@@ -187,6 +187,52 @@ pub(crate) async fn note(db: &Db, item_id: i64, slot: &str, ok: bool) -> Result<
     Ok(())
 }
 
+/// Where one credential stands for one slot, as last judged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Judged {
+    /// The credential's row id.
+    pub item_id: i64,
+    /// The slot's code.
+    pub slot: String,
+    /// Where it stands.
+    pub standing: Standing,
+    /// Why, in a few words; empty while it has only ever worked.
+    pub reason: String,
+    /// Since when, in UTC.
+    pub since: String,
+}
+
+/// Where every credential stands for every slot it has been used for.
+pub async fn standings(db: &Db) -> Result<Vec<Judged>, VaultError> {
+    let (sql, values) = build(
+        db.backend,
+        Query::select()
+            .columns([
+                Health::ItemId,
+                Health::Slot,
+                Health::State,
+                Health::Reason,
+                Health::StateSince,
+            ])
+            .from(Health::Table)
+            .to_owned(),
+    );
+    let rows = bind_values(sqlx::query(&sql), values)
+        .fetch_all(&db.pool)
+        .await?;
+    let mut out = Vec::new();
+    for row in &rows {
+        out.push(Judged {
+            item_id: row.get_int("item_id")?,
+            slot: row.get_text("slot")?,
+            standing: Standing::stored(&row.get_text("state")?),
+            reason: row.get_text_opt("reason")?.unwrap_or_default(),
+            since: row.get_text("state_since")?,
+        });
+    }
+    Ok(out)
+}
+
 /// What the check knows of one credential for one slot.
 struct Seen<'a> {
     streak: i64,

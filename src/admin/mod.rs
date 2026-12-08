@@ -540,6 +540,7 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
         ));
     } else {
         let mut rows = String::new();
+        let judged = crate::health::standings(db).await.unwrap_or_default();
         for slot in cx.slots.iter() {
             let attached = store::items_of(db, &slot.code).await.unwrap_or_default();
             let kind = cx
@@ -555,11 +556,39 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                 attached
                     .iter()
                     .map(|item| {
+                        // How its uses for this slot have gone, when that is
+                        // anything but well.
+                        let health = judged
+                            .iter()
+                            .find(|j| j.item_id == item.id && j.slot == slot.code)
+                            .filter(|j| j.standing != crate::health::Standing::Working)
+                            .map(|j| {
+                                let word = match j.standing {
+                                    crate::health::Standing::Down => shell.t("Stopped working"),
+                                    crate::health::Standing::Silent => shell.t("Gone quiet"),
+                                    _ => shell.t("Failing now and then"),
+                                };
+                                format!(
+                                    "<br><strong style=\"color:var(--danger)\">{}</strong> <span class=\"lat-muted\">{} · {} {}</span>",
+                                    escape(&word),
+                                    escape(&j.reason),
+                                    escape(&shell.t("since")),
+                                    escape(&shell.datetime(&j.since)),
+                                )
+                            })
+                            .unwrap_or_default();
+                        // "Ready" beside "Stopped working" would contradict it.
+                        let standing = match health.is_empty() || item.standing() != Standing::Ok {
+                            true => format!(
+                                " <span class=\"lat-muted\">({})</span>",
+                                escape(&shell.tt(&standing_text(item.standing())))
+                            ),
+                            false => String::new(),
+                        };
                         format!(
-                            "<a href=\"{}\">{}</a> <span class=\"lat-muted\">({})</span>",
+                            "<a href=\"{}\"><strong>{}</strong></a>{standing}{health}",
                             escape(&cx.edit(item.id)),
                             escape(&item.label),
-                            escape(&shell.tt(&standing_text(item.standing())))
                         )
                     })
                     .collect::<Vec<_>>()
