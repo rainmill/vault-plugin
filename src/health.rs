@@ -9,7 +9,7 @@
 //! | It stands | When |
 //! |---|---|
 //! | down | the provider refused it, or [`DOWN_AFTER`] uses failed in a row |
-//! | silent | nothing succeeded for half again the slot's expected interval |
+//! | silent | nothing succeeded for half again the slot's expected interval (said of the slot's last credential to succeed) |
 //! | degraded | [`DEGRADED_AFTER`] failed in a row, or [`DEGRADED_AMONG`] of the last [`RECENT`] |
 //! | working | otherwise |
 
@@ -281,6 +281,18 @@ pub async fn check(db: &Db, events: &Events, slots: &[SlotReg]) -> Result<usize,
         .await?;
     let at = Utc::now();
     let mut changed = 0;
+    // A pooled slot's credentials take turns, so one of them resting is not
+    // silence: the slot is silent when its most recent success is old, and
+    // that is said of the credential that last succeeded.
+    let mut latest: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    for row in &rows {
+        if let Some(last) = row.get_text_opt("last_success_at")? {
+            let slot = row.get_text("slot")?;
+            if latest.get(&slot).is_none_or(|known| &last > known) {
+                latest.insert(slot, last);
+            }
+        }
+    }
     for row in &rows {
         let slot = row.get_text("slot")?;
         let reg = slots.iter().find(|s| s.code == slot);
@@ -291,6 +303,7 @@ pub async fn check(db: &Db, events: &Events, slots: &[SlotReg]) -> Result<usize,
             refused: row.get_text("item_state")? == "failing",
             last_success: row
                 .get_text_opt("last_success_at")?
+                .filter(|t| latest.get(&slot) == Some(t))
                 .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
                 .map(|t| t.with_timezone(&Utc)),
             expected: reg.and_then(|r| r.expected),
