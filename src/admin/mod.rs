@@ -585,7 +585,7 @@ async fn index(cx: &Cx, shell: Shell, wanted: Option<&str>) -> Response {
                 open = RowActions::new()
                     .link(
                         t!("Usage"),
-                        "chart-bars",
+                        "chart-bar",
                         cx.ctx.url(&format!("usage/{}", slot.code))
                     )
                     .render(&shell)
