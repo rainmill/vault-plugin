@@ -765,7 +765,7 @@ async fn form_page(
         }
     }
     body.push_str(&format!(
-        "<form method=\"post\" action=\"{}\" class=\"lat-card\" style=\"padding:20px 24px\" data-lat-widget=\"form\"><input type=\"hidden\" name=\"_csrf\" value=\"{}\">",
+        "<form method=\"post\" action=\"{}\" class=\"lat-card\" style=\"padding:20px 24px\" data-lat-widget=\"form\" data-lat-keep=\"off\"><input type=\"hidden\" name=\"_csrf\" value=\"{}\">",
         escape(&action),
         escape(shell.csrf_token())
     ));
