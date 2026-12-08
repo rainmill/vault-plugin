@@ -130,6 +130,9 @@ pub struct SlotReg {
     pub unit: Option<Text>,
     /// The meters its use is counted under, each with its own price.
     pub meters: Vec<(String, Text)>,
+    /// How often it is expected to be used. With this set, a credential that
+    /// has not succeeded for half again as long is reported silent.
+    pub expected: Option<std::time::Duration>,
 }
 
 impl SlotReg {
@@ -144,6 +147,7 @@ impl SlotReg {
             pooled: false,
             unit: None,
             meters: Vec::new(),
+            expected: None,
         }
     }
 
@@ -153,6 +157,13 @@ impl SlotReg {
             pooled: true,
             ..Self::single(code, kind)
         }
+    }
+
+    /// Says how often the slot is used, so a credential that goes quiet is
+    /// noticed: `expect_every(Duration::from_secs(24 * 3600))` for a daily job.
+    pub fn expect_every(mut self, interval: std::time::Duration) -> Self {
+        self.expected = Some(interval);
+        self
     }
 
     /// The slot's name.

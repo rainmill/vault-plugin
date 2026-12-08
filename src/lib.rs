@@ -23,6 +23,7 @@
 
 pub mod action;
 mod admin;
+pub mod health;
 pub mod migrations;
 mod registry;
 mod schema;
@@ -155,7 +156,21 @@ impl Lease {
         let refused = matches!(status, Some(401..=403));
         store::failed(&self.db, self.item.id, &self.slot, refused, message).await
     }
+
+    /// The provider answered, and with nothing of use: a run that completed
+    /// with no rows, an empty page where there is always something. Counted
+    /// as a failure of the credential's health, never as a refusal. Only the
+    /// caller knows what a good answer looks like, so only it can say this.
+    pub async fn empty(self, message: &str) -> Result<(), VaultError> {
+        store::failed(&self.db, self.item.id, &self.slot, false, message).await
+    }
 }
+
+/// The slots every module registered, kept at boot for the health check.
+static SLOTS: std::sync::OnceLock<Vec<SlotReg>> = std::sync::OnceLock::new();
+
+/// The scheduled entry that judges each credential's health.
+pub const HEALTH_CHECK: &str = "rainmill.vault.health";
 
 /// Hands out the next usable credential attached to `slot`.
 ///
@@ -220,9 +235,28 @@ impl Module for VaultModule {
 
     fn register(&self, registry: &mut Registry) {
         admin::register(registry);
+        use laterite_core::schedule::{ScheduleEntry, ScheduleRegistry};
+        registry.add_schedule(
+            ScheduleEntry::every_minutes(HEALTH_CHECK, 5)
+                .description("Judges whether each credential is working and announces a change.")
+                .run(|cx| async move {
+                    let slots = SLOTS.get().map(Vec::as_slice).unwrap_or_default();
+                    health::check(cx.db(), cx.events(), slots)
+                        .await
+                        .map(|_| ())
+                        .map_err(|e| laterite_core::CoreError::Config(e.to_string()))
+                }),
+        );
     }
 
     async fn boot(&self, cx: &BootCx<'_>) -> CoreResult<()> {
+        let _ = SLOTS.set(
+            cx.registry
+                .items::<SlotReg>()
+                .into_iter()
+                .cloned()
+                .collect(),
+        );
         // On record for `lat crypt rotate`, which re-seals the column.
         laterite_core::crypt::register_column(
             cx.db,

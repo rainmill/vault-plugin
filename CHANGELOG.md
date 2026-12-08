@@ -9,6 +9,11 @@ bump is breaking and a patch is additive.
 
 ### Added
 
+- Health per credential and slot: every use is noted, a check every five minutes judges it working, degraded, down or silent, and a change is announced as `health::Stopped`, `Degraded` or `Recovered`.
+- `SlotReg::expect_every` says how often a slot is used, so a credential that goes quiet is noticed; `Lease::empty` reports an answer with nothing of use.
+
+### Added
+
 - First cut. A credential vault for Laterite: kinds and slots other modules declare, labelled credentials sealed at rest, pools a slot cycles through, an allowance a period, and a count of what each credential spent.
 - Usage page for each slot: charts by meter, by credential and of calls against errors over a chosen period, with a price a unit, an estimated cost and a projection for the month.
 - `KindReg::category` files a kind under a `Category`; with several kinds the Credentials screen offers them from one New credential menu, grouped by category.

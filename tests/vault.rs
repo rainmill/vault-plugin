@@ -310,3 +310,111 @@ async fn a_record_uses_its_own_credential_and_the_global_one_when_it_has_none() 
         Err(VaultError::Unbound(_))
     ));
 }
+
+/// A credential that keeps failing is announced once as stopped, and once
+/// more when it works again; a single failure says nothing.
+#[tokio::test]
+async fn a_credential_that_stops_working_is_announced_once() {
+    use rainmill_vault::health::{self, Recovered, Stopped};
+    use rainmill_vault::SlotReg;
+
+    let (db, _guard) = test_db().await;
+    let crypt = Crypt::ephemeral();
+    let id = store::create(&db, &crypt, "acme.token", &token("Main", "hunter2", None))
+        .await
+        .unwrap();
+    store::bind(&db, SLOT, id, false).await.unwrap();
+    let slots = [SlotReg::single(SLOT, "acme.token")];
+    let heard = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let (stopped, recovered) = (heard.clone(), heard.clone());
+    let events = laterite_core::events::Events::builder(db.clone())
+        .listen::<Stopped>(Note("stopped", stopped))
+        .listen::<Recovered>(Note("recovered", recovered))
+        .build()
+        .unwrap();
+    let check = || async { health::check(&db, &events, &slots).await.unwrap() };
+
+    lease(&db, &crypt, SLOT)
+        .await
+        .unwrap()
+        .used(1)
+        .await
+        .unwrap();
+    lease(&db, &crypt, SLOT)
+        .await
+        .unwrap()
+        .failed(Some(500), "the provider erred")
+        .await
+        .unwrap();
+    assert_eq!(check().await, 0, "one failure is noise");
+
+    for _ in 0..2 {
+        lease(&db, &crypt, SLOT)
+            .await
+            .unwrap()
+            .empty("the run returned no rows")
+            .await
+            .unwrap();
+    }
+    assert_eq!(check().await, 1);
+    assert_eq!(check().await, 0, "said once, not at every check");
+    assert_eq!(
+        heard.lock().unwrap().as_slice(),
+        ["stopped: 3 uses failed in a row"]
+    );
+
+    lease(&db, &crypt, SLOT)
+        .await
+        .unwrap()
+        .used(1)
+        .await
+        .unwrap();
+    // Three of its last ten still failed, so it is not yet in the clear.
+    assert_eq!(check().await, 1);
+    assert_eq!(heard.lock().unwrap().len(), 1, "degraded has its own event");
+    for _ in 0..8 {
+        lease(&db, &crypt, SLOT)
+            .await
+            .unwrap()
+            .used(1)
+            .await
+            .unwrap();
+    }
+    assert_eq!(check().await, 1);
+    assert_eq!(
+        heard.lock().unwrap().last().unwrap(),
+        "recovered: its uses succeed"
+    );
+}
+
+struct Note(&'static str, std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+#[laterite_core::strata::async_trait]
+impl laterite_core::events::Listener<rainmill_vault::health::Stopped> for Note {
+    async fn handle(
+        &self,
+        _cx: &laterite_core::events::EventCx<'_>,
+        event: &rainmill_vault::health::Stopped,
+    ) -> Result<(), laterite_core::events::EventError> {
+        self.1
+            .lock()
+            .unwrap()
+            .push(format!("{}: {}", self.0, event.reason));
+        Ok(())
+    }
+}
+
+#[laterite_core::strata::async_trait]
+impl laterite_core::events::Listener<rainmill_vault::health::Recovered> for Note {
+    async fn handle(
+        &self,
+        _cx: &laterite_core::events::EventCx<'_>,
+        event: &rainmill_vault::health::Recovered,
+    ) -> Result<(), laterite_core::events::EventError> {
+        self.1
+            .lock()
+            .unwrap()
+            .push(format!("{}: {}", self.0, event.reason));
+        Ok(())
+    }
+}

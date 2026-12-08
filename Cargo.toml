@@ -22,6 +22,8 @@ laterite-admin = "0.12"
 # Text timestamps and the start of a credential's period.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "1"
+# The health events' payloads.
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 laterite-core = { version = "0.12", features = ["sqlite", "postgres", "testing"] }

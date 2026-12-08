@@ -727,6 +727,7 @@ pub(crate) async fn spent(
     bind_values(sqlx::query(&sql), values)
         .execute(&db.pool)
         .await?;
+    crate::health::note(db, item_id, slot, true).await?;
     count(db, item_id, slot, meter, 1, 0, units).await
 }
 
@@ -773,6 +774,7 @@ pub(crate) async fn failed(
     bind_values(sqlx::query(&sql), values)
         .execute(&db.pool)
         .await?;
+    crate::health::note(db, item_id, slot, false).await?;
     count(db, item_id, slot, "", 0, 1, 0).await
 }
 

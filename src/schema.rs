@@ -88,3 +88,22 @@ pub(crate) enum VaultItemScopes {
     /// The id of the record it belongs to.
     ScopeId,
 }
+
+/// How a credential is doing for a slot: its recent uses and where it stands.
+#[derive(Iden)]
+pub(crate) enum VaultHealth {
+    Table,
+    Id,
+    ItemId,
+    Slot,
+    /// Failures since the last success.
+    Streak,
+    /// The last uses, oldest first: `s` for a success, `f` for a failure.
+    Recent,
+    LastSuccessAt,
+    LastFailureAt,
+    /// `ok`, `degraded`, `down` or `silent`, as last judged.
+    State,
+    StateSince,
+    Reason,
+}

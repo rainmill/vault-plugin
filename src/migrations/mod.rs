@@ -6,4 +6,5 @@ laterite_core::migration_set! {
     m0001_create_vault,
     m0002_add_meters_and_rates,
     m0003_add_item_scopes,
+    m0004_add_health,
 }
