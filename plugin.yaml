@@ -1,0 +1,7 @@
+code: rainmill.vault
+name: Vault
+description: API keys and key files sealed at rest, pools of credentials, an allowance per credential and a count of what each one spent.
+author: Rainmill
+icon: key
+homepage: https://github.com/rainmill/vault-plugin
+license: MIT OR Apache-2.0

@@ -1,0 +1,10 @@
+# Each version, oldest first: what changed, and the migrations that came
+# with it. The newest is the version in Cargo.toml. `lat make:migration`
+# lists a new migration under `unreleased`; name the version when it ships.
+0.1.0:
+  note: First version.
+  migrations:
+    - 0001_create_vault
+    - 0002_add_meters_and_rates
+    - 0003_add_item_scopes
+    - 0004_add_health

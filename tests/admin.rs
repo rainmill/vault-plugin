@@ -22,7 +22,7 @@ const SINGLE: &str = "acme.mailer.api";
 fn registry() -> Registry {
     let mut registry = Registry::new();
     registry.set_owner(VaultModule.id());
-    VaultModule.register(&mut registry);
+    laterite_admin::manifest::register(&VaultModule, &mut registry);
     registry.set_owner(ModuleId::new("acme"));
     registry.add(
         KindReg::new("acme.token", t!("Acme token"))

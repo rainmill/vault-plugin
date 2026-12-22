@@ -7,6 +7,10 @@ bump is breaking and a patch is additive.
 
 ## [Unreleased]
 
+### Breaking
+
+- Requires Laterite 0.13: the plugin declares itself in `plugin.yaml` and lists its versions in `updates/version.yaml`.
+
 ### Added
 
 - Health per credential and slot: every use is noted, a check every five minutes judges it working, degraded, down or silent, and a change is announced as `health::Stopped`, `Degraded` or `Recovered`.

@@ -223,10 +223,19 @@ pub fn module() -> Box<dyn Module> {
 /// The vault as a Laterite module.
 pub struct VaultModule;
 
+/// What `plugin.yaml` declares: the id, the name and what the plugin needs.
+fn manifest() -> &'static laterite_core::manifest::Manifest {
+    laterite_core::manifest!()
+}
+
 #[laterite_core::strata::async_trait]
 impl Module for VaultModule {
     fn id(&self) -> ModuleId {
-        ModuleId::new(migrations::MODULE_ID)
+        manifest().id()
+    }
+
+    fn manifest(&self) -> Option<&'static laterite_core::manifest::Manifest> {
+        Some(manifest())
     }
 
     fn migrations(&self) -> MigrationSet {
