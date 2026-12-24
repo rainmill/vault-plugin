@@ -18,7 +18,7 @@ use laterite_admin::html::Markup;
 use laterite_admin::routes::{RouteCtx, Screen, ScreenReg};
 use laterite_admin::ui::{Badge, Button, RowActions};
 use laterite_admin::{
-    AdminRegistry, AuthenticatedUser, FlashLevel, PageHead, Permission, SessionHandle, Shell,
+    AdminRegistry, AuthenticatedUser, FlashLevel, PageHead, SessionHandle, Shell,
 };
 use laterite_core::{t, CoreError, CoreResult, Registry, SealedFile, Text};
 
@@ -33,25 +33,6 @@ const SECTION: &str = "rainmill.vault";
 const PRESENT: &str = "stored";
 
 pub(crate) fn register(registry: &mut Registry) {
-    let group = || t!("Vault");
-    registry.add_permission(
-        Permission::new(MANAGE, t!("Manage credentials"), group())
-            .roles([laterite_admin::ROLE_ADMIN]),
-    );
-    registry.add_permission(
-        Permission::new(REVEAL, t!("Reveal stored secrets"), group())
-            .roles([laterite_admin::ROLE_ADMIN]),
-    );
-    registry.add_nav(
-        laterite_admin::nav::NavItem::section(SECTION, t!("Credentials"))
-            .icon("key")
-            .description(t!(
-                "Store API keys and key files, and choose what uses them."
-            ))
-            .slot(laterite_core::arrange::slot::SYSTEM)
-            .order(18)
-            .in_settings(t!("System")),
-    );
     registry.add_screen(
         ScreenReg::new("/credentials", MANAGE, Arc::new(Credentials))
             .in_menu(t!("Credentials"))

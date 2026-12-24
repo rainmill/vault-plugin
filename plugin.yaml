@@ -5,3 +5,18 @@ author: Rainmill
 icon: key
 homepage: https://github.com/rainmill/vault-plugin
 license: MIT OR Apache-2.0
+permissions:
+  rainmill.vault.manage:
+    label: Manage credentials
+    roles: [admin]
+  rainmill.vault.reveal:
+    label: Reveal stored secrets
+    roles: [admin]
+navigation:
+  rainmill.vault:
+    label: Credentials
+    icon: key
+    description: Store API keys and key files, and choose what uses them.
+    slot: system
+    order: 18
+    in_settings: System
