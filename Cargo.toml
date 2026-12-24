@@ -10,9 +10,9 @@ publish = false
 [dependencies]
 # Laterite crates are version-only so this manifest is location-independent
 # (identical whether dev-symlinked under an app's plugins/ tree or vendored).
-laterite-core = "0.12"
+laterite-core = "0.13"
 # The Credentials screen, its forms and the audit log.
-laterite-admin = "0.12"
+laterite-admin = "0.13"
 # Text timestamps and the start of a credential's period.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "1"
@@ -21,10 +21,10 @@ serde = { version = "1", features = ["derive"] }
 
 [build-dependencies]
 # Embeds plugin.yaml, the version history and descriptors/, and checks the layout.
-laterite-core = "0.12"
+laterite-core = "0.13"
 
 [dev-dependencies]
-laterite-core = { version = "0.12", features = ["sqlite", "postgres", "testing"] }
-laterite-auth = "0.12"
+laterite-core = { version = "0.13", features = ["sqlite", "postgres", "testing"] }
+laterite-auth = "0.13"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tower = { version = "0.5", features = ["util"] }
